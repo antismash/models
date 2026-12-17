@@ -9,7 +9,7 @@ description = "An object model for mapping antiSMASH data objects from and to Re
 readme = { file = "README.md", content-type = "text/markdown" }
 requires-python = ">=3.11"
 authors = [
-    { name = "Kai Blin", email = "kblin@biosustain.dtu.dk" },
+    { name = "Kai Blin", email = "kblin@dtu.dk" },
 ]
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE.txt"]
@@ -33,7 +33,7 @@ testing = [
     "pytest-asyncio",
     "flake8",
     "mypy",
-    "types-redis",
+    "ruff",
 ]
 building = [
     "build",
@@ -49,4 +49,4 @@ packages = ["antismash_models"]
 version = { attr = "antismash_models.__version__" }
 
 [tool.setuptools.package-data]
-antismash_models = ["py.typed"]
+antismash_models = ["py.typed", "parameters.toml", "*.pyi"]
