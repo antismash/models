@@ -8,6 +8,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python
     strategy:
       matrix:
         python-version: [3.11, 3.12, 3.13, 3.14, 3.15]
@@ -22,6 +25,10 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -e .[testing]
+    - name: Check generated job field stubs are up to date
+      run: |
+        python -m antismash_models.generate_job_fields
+        git diff --exit-code antismash_models/_job_fields.pyi
     - name: Lint with flake8
       run: |
         make corelint
@@ -31,5 +38,26 @@ jobs:
         make mypy
     - name: Test with pytest
       run: |
-        make
         make coverage
+
+  package:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.x'
+    - name: Build sdist and wheel
+      working-directory: python
+      run: |
+        python -m pip install build
+        python -m build
+    - name: Install wheel into a fresh environment and import it
+      # Import from outside the source tree, so the installed package is used
+      run: |
+        python -m venv /tmp/smoke
+        /tmp/smoke/bin/pip install python/dist/*.whl
+        cd /tmp
+        /tmp/smoke/bin/python -c "from antismash_models.parameters import PARAMETERS; assert PARAMETERS"

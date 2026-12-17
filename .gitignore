@@ -3,9 +3,10 @@
 __pycache__/*
 **/__pycache__/*
 .eggs/*
-*.egg-info/*
+python/*.egg-info/*
+python/build/
+python/dist/
 .cache/*
 .coverage
 htmlcov/*
 .idea/*
-dist/

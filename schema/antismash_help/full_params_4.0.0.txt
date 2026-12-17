@@ -1,0 +1,175 @@
+
+########### antiSMASH ver. 4.0.0 #############
+
+usage: run_antismash.py [-h] [--help-showall] [-c CPUS]
+                        [--taxon {bacteria,fungi}] [--input-type {nucl,prot}]
+                        [--transatpks_da]
+                        [--transatpks_da_cutoff TRANSATPKS_DA_CUTOFF]
+                        [--clusterblast] [--subclusterblast]
+                        [--knownclusterblast] [--smcogs] [--inclusive]
+                        [--cassis] [--borderpredict] [--full-hmmer] [--asf]
+                        [--tta] [--limit LIMIT] [--minlength MINLENGTH]
+                        [--from START] [--to END] [--pfamdir PFAMDIR]
+                        [--enable TYPES] [--fix-id-line] [--skip-cleanup]
+                        [--dbgsandpuma DBGSANDPUMA]
+                        [--genefinding {glimmer,prodigal,prodigal-m,none}]
+                        [--all-orfs] [--gff3 GFF3] [--nclusters NCLUSTERS]
+                        [--seed SEED]
+                        [--homologyscalelimit HOMOLOGYSCALELIMIT]
+                        [--dbgclusterblast DBGCLUSTERBLAST] [--cf_cdsnr CDSNR]
+                        [--cf_threshold CF_PROB_THRES] [--cf_npfams CF_NPFAMS]
+                        [--outputfolder OUTPUTFOLDERNAME] [--enable-BiosynML]
+                        [--disable-embl] [--disable-genbank] [--disable-svg]
+                        [--disable-xls] [--disable-html] [--disable-txt]
+                        [--minimal] [--enable-lantipeptides]
+                        [--enable-lassopeptides] [--enable-nrpspks]
+                        [--enable-thiopeptides] [--enable-terpenes]
+                        [--enable-sactipeptides] [-v] [-d] [--logfile LOGFILE]
+                        [--statusfile STATUSFILE] [--list-plugins]
+                        [--check-prereqs] [--limit-to-record record_id] [-V]
+                        [sequence [sequence ...]]
+
+
+arguments:
+  sequence  GenBank/EMBL/FASTA file(s) containing DNA.
+
+--------
+Options
+--------
+-h, --help              Show this help text.
+--help-showall          Show full lists of arguments on this help text.
+-c CPUS, --cpus CPUS    How many CPUs to use in parallel. (default: 12)
+
+Basic analysis options:
+
+  --taxon {bacteria,fungi}
+                        Taxonomic classifcation of input sequence. (default:
+                        bacteria)
+  --input-type {nucl,prot}
+                        Determine input type: amino acid sequence(s) or
+                        nucleotide sequence(s). (default: nucl)
+
+Additional analysis:
+  Use -h along with the corresponding options to show additional analysis
+  specific parameters. (e.g.: "run_antismash.py -h --clusterblast --smcogs")
+
+  --transatpks_da       Find the most similar transatpks BGC based on distance
+                        score calculated by domain composition and domain
+                        sequence similarity.
+  --transatpks_da_cutoff TRANSATPKS_DA_CUTOFF
+                        How many transATPKS assembly line are retured based on
+                        calculated domain alignment distance.
+  --clusterblast        Compare identified clusters against a database of
+                        antiSMASH-predicted clusters.
+  --subclusterblast     Compare identified clusters against known subclusters
+                        responsible for synthesising precursors.
+  --knownclusterblast   Compare identified clusters against known gene
+                        clusters from the MIBiG database.
+  --smcogs              Look for sec. met. clusters of orthologous groups.
+  --inclusive           Use inclusive ClusterFinder algorithm for additional
+                        cluster detection.
+  --cassis              Use CASSIS algorithm for cluster border prediction
+                        (fungal seqs only).
+  --borderpredict       Use ClusterFinder algorithm to predict gene cluster
+                        borders.
+  --full-hmmer          Run a whole-genome HMMer analysis.
+  --asf                 Run active site finder module.
+  --tta                 Run TTA codon detection module.
+
+Advanced options:
+
+  --limit LIMIT         Only process the first <limit> records (default: -1).
+                        -1 to disable
+  --minlength MINLENGTH
+                        Only process sequences larger than <minlength>
+                        (default: 1000).
+  --from START          Start analysis at nucleotide specified.
+  --to END              End analysis at nucleotide specified
+  --pfamdir PFAMDIR     Directory the Pfam-A.hmm file is located in.
+  --enable TYPES        Select sec. met. cluster types to search for.
+  --fix-id-line         Try to fix invalid sequence file ID lines.
+  --skip-cleanup        Don't clean up temporary result files
+  --dbgsandpuma DBGSANDPUMA
+                        Reuse results from previous SANDPUMA run in specified
+                        directory
+
+Gene finding options (ignored when ORFs are annotated):
+
+  --genefinding {glimmer,prodigal,prodigal-m,none}
+                        Specify algorithm used for gene finding: Glimmer,
+                        Prodigal, Prodigal Metagenomic/Anonymous mode or none.
+                        (default: prodigal).
+  --all-orfs            Use all ORFs > 60 nt instead of running gene finding.
+  --gff3 GFF3           Specify GFF3 file to extract features from.
+
+ClusterBlast specific options:
+
+  --nclusters NCLUSTERS
+                        Number of clusters from ClusterBlast to display.
+  --seed SEED           Random number seed for ClusterBlast coloring.
+  --homologyscalelimit HOMOLOGYSCALELIMIT
+                        If positive float number greater than 1, limit
+                        horizontal shrinkage of the graphical display of the
+                        query BGC in ClusterBlast results to this ratio.
+                        Warning: some homologous genes may no longer be
+                        visible!
+  --dbgclusterblast DBGCLUSTERBLAST
+                        Retrieve the resuts from previous antiSMASH run stored
+                        in the specified directory.
+
+ClusterFinder specific options:
+
+  --cf_cdsnr CDSNR      Minimum size of a ClusterFinder cluster, in number of
+                        CDS.
+  --cf_threshold CF_PROB_THRES
+                        ClusterFinder mean probability threshold.
+  --cf_npfams CF_NPFAMS
+                        Minimum number of biosynthetic Pfam domains in a
+                        ClusterFinder cluster.
+
+Output options:
+
+  --outputfolder OUTPUTFOLDERNAME
+                        Directory to write results to.
+  --enable-BiosynML     Enable BiosynML output
+  --disable-embl        Disable EMBL output
+  --disable-genbank     Disable GenBank output
+  --disable-svg         Disable SVG output
+  --disable-xls         Disable xls_txt_output
+  --disable-html        Disable HTML output
+  --disable-txt         Disable txt_database_output
+
+Debugging options for cluster-specific analyses:
+
+  --minimal             Only run minimal analysis, no cluster_specific modules
+                        unless explicitly enabled
+  --enable-lantipeptides
+                        Enable Lantipeptides (default: enabled, unless
+                        --minimal is specified)
+  --enable-lassopeptides
+                        Enable Lassopeptides (default: enabled, unless
+                        --minimal is specified)
+  --enable-nrpspks      Enable Nrpspks (default: enabled, unless --minimal is
+                        specified)
+  --enable-thiopeptides
+                        Enable Thiopeptides (default: enabled, unless
+                        --minimal is specified)
+  --enable-terpenes     Enable Terpenes (default: enabled, unless --minimal is
+                        specified)
+  --enable-sactipeptides
+                        Enable Sactipeptides (default: enabled, unless
+                        --minimal is specified)
+
+Debugging & Logging options:
+
+  -v, --verbose         Print verbose status information to stderr.
+  -d, --debug           Print debugging information to stderr.
+  --logfile LOGFILE     Also write logging output to a file.
+  --statusfile STATUSFILE
+                        Write the current status to a file.
+  --list-plugins        List all available sec. met. detection modules.
+  --check-prereqs       Just check if all prerequisites are met.
+  --limit-to-record record_id
+                        Limit analysis to the record with ID record_id
+  -V, --version         Display the version number and exit.
+

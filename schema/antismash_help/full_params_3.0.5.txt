@@ -1,0 +1,140 @@
+
+########### antiSMASH ver. 3.0.5 #############
+
+usage: run_antismash.py [-h] [--help-showall] [-c CPUS]
+                        [--input-type {nucl,prot}] [--clusterblast]
+                        [--subclusterblast] [--knownclusterblast] [--smcogs]
+                        [--inclusive] [--borderpredict] [--full-hmmer] [--asf]
+                        [--ecpred {none,kegg,eficaz}]
+                        [--modeling {none,sco,eco}] [--limit LIMIT]
+                        [--from START] [--to END] [--pfamdir PFAMDIR]
+                        [--enable TYPES] [--fix-id-line]
+                        [--genefinding {glimmer,prodigal,prodigal-m,none}]
+                        [--eukaryotic] [--all-orfs] [--nclusters NCLUSTERS]
+                        [--seed SEED]
+                        [--homologyscalelimit HOMOLOGYSCALELIMIT]
+                        [--dbgclusterblast DBGCLUSTERBLAST] [--cf_cdsnr CDSNR]
+                        [--cf_threshold CF_PROB_THRES] [--cf_npfams CF_NPFAMS]
+                        [--outputfolder OUTPUTFOLDERNAME] [--db]
+                        [--dboverwrite] [--disable-BiosynML] [--disable-embl]
+                        [--disable-genbank] [--disable-svg] [--disable-xls]
+                        [--disable-write_metabolicmodel] [--disable-html]
+                        [--disable-txt] [-v] [-d] [--logfile LOGFILE]
+                        [--statusfile STATUSFILE] [--list-plugins]
+                        [--check-prereqs] [-V]
+                        [sequence [sequence ...]]
+
+
+arguments:
+  sequence  GenBank/EMBL/FASTA file(s) containing DNA.
+
+--------
+Options
+--------
+-h, --help              Show this help text.
+--help-showall          Show full lists of arguments on this help text.
+-c CPUS, --cpus CPUS    How many CPUs to use in parallel. (default: 12)
+
+Basic analysis options:
+
+  --input-type {nucl,prot}
+                        Determine input type: amino acid sequence(s) or
+                        nucleotide sequence(s). (default: nucl)
+
+Additional analysis:
+  Use -h along with the corresponding options to show additional analysis
+  specific parameters. (e.g.: "run_antismash.py -h --clusterblast --smcogs")
+
+  --clusterblast        Compare identified clusters against a database of
+                        antiSMASH-predicted clusters.
+  --subclusterblast     Compare identified clusters against known subclusters
+                        responsible for synthesising precursors.
+  --knownclusterblast   Compare identified clusters against known gene
+                        clusters from the MIBiG database.
+  --smcogs              Look for sec. met. clusters of orthologous groups.
+  --inclusive           Use inclusive ClusterFinder algorithm for additional
+                        cluster detection.
+  --borderpredict       Use ClusterFinder algorithm to predict gene cluster
+                        borders.
+  --full-hmmer          Run a whole-genome HMMer analysis.
+  --asf                 Run active site finder module.
+  --ecpred {none,kegg,eficaz}
+                        Run EC prediction. kegg = query KEGG REST API
+                        (Internet connection required!) eficaz = use
+                        EFICAZ2.5a EC predictor. (default: none)
+  --modeling {none,sco,eco}
+                        Run homology based metabolic modeling pipeline against
+                        template model eco or sco. (default: none)
+
+Advanced options:
+
+  --limit LIMIT         Only process the first <limit> records (default:
+                        1000). -1 to disable
+  --from START          Start analysis at nucleotide specified.
+  --to END              End analysis at nucleotide specified
+  --pfamdir PFAMDIR     Directory the Pfam-A.hmm file is located in.
+  --enable TYPES        Select sec. met. cluster types to search for.
+  --fix-id-line         Try to fix invalid sequence file ID lines.
+
+Gene finding options (ignored when ORFs are annotated):
+
+  --genefinding {glimmer,prodigal,prodigal-m,none}
+                        Specify algorithm used for gene finding: Glimmer,
+                        Prodigal, or Prodigal Metagenomic/Anonymous mode.
+                        (default: glimmer).
+  --eukaryotic          DNA is of eukaryotic origin.
+  --all-orfs            Use all ORFs > 60 nt instead of running gene finding.
+
+ClusterBlast specific options:
+
+  --nclusters NCLUSTERS
+                        Number of clusters from ClusterBlast to display.
+  --seed SEED           Random number seed for ClusterBlast coloring.
+  --homologyscalelimit HOMOLOGYSCALELIMIT
+                        If positive float number greater than 1, limit
+                        horizontal shrinkage of the graphical display of the
+                        query BGC in ClusterBlast results to this ratio.
+                        Warning: some homologous genes may no longer be
+                        visible!
+  --dbgclusterblast DBGCLUSTERBLAST
+                        Retrieve the resuts from previous antiSMASH run stored
+                        in the specified directory.
+
+ClusterFinder specific options:
+
+  --cf_cdsnr CDSNR      Minimum size of a ClusterFinder cluster, in number of
+                        CDS.
+  --cf_threshold CF_PROB_THRES
+                        ClusterFinder mean probability threshold.
+  --cf_npfams CF_NPFAMS
+                        Minimum number of biosynthetic Pfam domains in a
+                        ClusterFinder cluster.
+
+Output options:
+
+  --outputfolder OUTPUTFOLDERNAME
+                        Directory to write results to.
+  --db                  write results to BioSQL database.
+  --dboverwrite         Re-run antiSMASH analysis and overwrite results with
+                        same accession number in BioSQL database.
+  --disable-BiosynML    Disable BiosynML output
+  --disable-embl        Disable EMBL output
+  --disable-genbank     Disable GenBank output
+  --disable-svg         Disable SVG output
+  --disable-xls         Disable xls_txt_output
+  --disable-write_metabolicmodel
+                        Disable write_metabolicmodel
+  --disable-html        Disable HTML output
+  --disable-txt         Disable txt_database_output
+
+Debugging & Logging options:
+
+  -v, --verbose         Print verbose status information to stderr.
+  -d, --debug           Print debugging information to stderr.
+  --logfile LOGFILE     Also write logging output to a file.
+  --statusfile STATUSFILE
+                        Write the current status to a file.
+  --list-plugins        List all available sec. met. detection modules.
+  --check-prereqs       Just check if all prerequisites are met.
+  -V, --version         Display the version number and exit.
+
