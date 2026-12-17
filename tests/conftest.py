@@ -1,6 +1,5 @@
 import fakeredis
 import fakeredis.aioredis as fakeaioredis
-
 import pytest
 
 

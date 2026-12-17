@@ -6,9 +6,9 @@ from .notice import AsyncNotice, SyncNotice
 
 __all__ = [
     'AsyncControl',
-    'SyncControl',
     'AsyncJob',
-    'SyncJob',
     'AsyncNotice',
+    'SyncControl',
+    'SyncJob',
     'SyncNotice',
 ]

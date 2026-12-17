@@ -1,33 +1,38 @@
 """Base Redis<->Python object mapper"""
 from __future__ import annotations
-from datetime import datetime, UTC
+
 import json
-from typing import Any, Type, TypeVar, Union
+from datetime import UTC, datetime
+from typing import Any, ClassVar, Generic, Self, TypeVar
 
-from redis import Redis as SyncRedis
-from redis.asyncio import Redis as AsyncRedis
+from redis import Redis as SyncDB
+from redis.asyncio import Redis as AsyncDB
 
-DataBase = Union[SyncRedis, AsyncRedis]
-TMapper = TypeVar("TMapper", bound="BaseMapper")
+TDataBase = TypeVar("TDataBase", bound=SyncDB | AsyncDB)
 
 
-class BaseMapper:
+class BaseMapper(Generic[TDataBase]):
     """Base object mapper class"""
 
     ATTRIBUTES: tuple[str, ...] = ()
     PROPERTIES: tuple[str, ...] = ()
     INTERNAL: tuple[str, ...] = ('_db', '_key')
 
-    __slots__: tuple[str, ...] = ATTRIBUTES + INTERNAL + tuple(['_%s' % p for p in PROPERTIES])
+    __slots__: tuple[str, ...] = ATTRIBUTES + INTERNAL + tuple([f"_{p}" for p in PROPERTIES])
 
-    BOOL_ARGS: set[str] = set()
-    INT_ARGS: set[str] = set()
-    FLOAT_ARGS: set[str] = set()
-    DATE_ARGS: set[str] = set()
-    LIST_ARGS: set[str] = set()
+    BOOL_ARGS: frozenset[str] = frozenset()
+    INT_ARGS: frozenset[str] = frozenset()
+    FLOAT_ARGS: frozenset[str] = frozenset()
+    DATE_ARGS: frozenset[str] = frozenset()
+    LIST_ARGS: frozenset[str] = frozenset()
 
-    def __init__(self, db: DataBase, key: str) -> None:
-        self._db: DataBase = db
+    # Redis fields that were renamed, mapping the old field name to the current one.
+    # Reading falls back to the old field if the current one is missing, so jobs stored
+    # under the old name stay readable. Writing only uses the current name.
+    RENAMED_FIELDS: ClassVar[dict[str, str]] = {}
+
+    def __init__(self, db: TDataBase, key: str) -> None:
+        self._db: TDataBase = db
         self._key: str = key
 
         for attribute in self.ATTRIBUTES:
@@ -60,9 +65,18 @@ class BaseMapper:
 
         return ret
 
+    def _redis_fields(self) -> tuple[str, ...]:
+        """All fields to read from the Redis hash"""
+        return self.PROPERTIES + self.ATTRIBUTES + tuple(self.RENAMED_FIELDS)
+
     def _parse(self, args, values) -> None:
-        for i, arg in enumerate(args):
-            val = values[i]
+        data = dict(zip(args, values))
+        for old, current in self.RENAMED_FIELDS.items():
+            old_val = data.pop(old, None)
+            if data.get(current) is None and old_val is not None:
+                data[current] = old_val
+
+        for arg, val in data.items():
 
             # Don't touch values that are unset
             if val is None and getattr(self, arg) is None:
@@ -93,8 +107,11 @@ class BaseMapper:
 
             setattr(self, arg, val)
 
+    def _copy_fields(self) -> dict[str, Any]:
+        return self.to_dict()
+
     @classmethod
-    def fromExisting(cls: Type[TMapper], new_id: str, existing: TMapper) -> TMapper:
+    def fromExisting(cls, new_id: str, existing: Self) -> Self:
         """"Create a copy from an existing object, with a new ID
 
         :param new_id: New key to use
@@ -102,64 +119,57 @@ class BaseMapper:
         :return: New mapper object
         """
         if not isinstance(existing, cls):
-            raise ValueError("Can't copy from type {!r}".format(existing.__class__))
-        args, values = zip(*existing.to_dict().items())
+            raise TypeError(f"Can't copy from type {existing.__class__!r}")
+        args, values = zip(*existing._copy_fields().items())
         new = cls(existing._db, new_id)
         new._parse(args, values)
         return new
 
 
-def async_mixin(klass):
-    """Mixin for using aioredis for database connectivity"""
-    async def fetch(self):
-        args = self.PROPERTIES + self.ATTRIBUTES
+class AsyncDBMixin(BaseMapper[AsyncDB]):
+    """Mixin for async Redis/Valkey database connectivity."""
+
+    __slots__ = ()
+
+    async def fetch(self) -> Self:
+        args = self._redis_fields()
 
         exists = await self._db.exists(self._key)
         if exists == 0:
-            raise ValueError("No {} with ID {} in database, can't fetch".
-                             format(self.__class__.__name__, self._key))
+            raise ValueError(
+                f"No {self.__class__.__name__} with ID {self._key} in database, can't fetch")
 
         values = await self._db.hmget(self._key, *args)
 
         self._parse(args, values)
         return self
 
-    async def commit(self):
-        return await self._db.hset(self._key, mapping=self.to_dict())
+    async def commit(self) -> int:
+        return await self._db.hset(self._key, mapping=dict(self.to_dict().items()))  # for mypy
 
-    async def delete(self):
+    async def delete(self) -> int:
         return await self._db.delete(self._key)
 
-    klass.fetch = fetch
-    klass.commit = commit
-    klass.delete = delete
 
-    return klass
+class SyncDBMixin(BaseMapper[SyncDB]):
+    """Mixin for sync Redis/Valkey database connectivity"""
+    __slots__ = ()
 
-
-def sync_mixin(klass):
-    """Mixin for using redis for database connectivity"""
-    def fetch(self):
-        args = self.PROPERTIES + self.ATTRIBUTES
+    def fetch(self) -> Self:
+        args = self._redis_fields()
 
         exists = self._db.exists(self._key)
         if exists == 0:
-            raise ValueError("No {} with ID {} in database, can't fetch".
-                             format(self.__class__.__name__, self._key))
+            raise ValueError(
+                f"No {self.__class__.__name__} with ID {self._key} in database, can't fetch")
 
         values = self._db.hmget(self._key, *args)
 
         self._parse(args, values)
         return self
 
-    def commit(self):
-        return self._db.hset(self._key, mapping=self.to_dict())
+    def commit(self) -> int:
+        return self._db.hset(self._key, mapping=dict(self.to_dict().items()))  # make mypy happy
 
-    def delete(self):
+    def delete(self) -> int:
         return self._db.delete(self._key)
-
-    klass.fetch = fetch
-    klass.commit = commit
-    klass.delete = delete
-
-    return klass

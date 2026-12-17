@@ -1,16 +1,13 @@
 """antiSMASH notice abstraction"""
 from __future__ import annotations
-from datetime import datetime, timedelta
-from functools import wraps
-from typing import TypeVar, Union
 
-from .base import BaseMapper, DataBase, async_mixin, sync_mixin
+from datetime import datetime, timedelta
+
+from .base import AsyncDB, AsyncDBMixin, BaseMapper, SyncDB, SyncDBMixin, TDataBase
 from .utils import now
 
-TNotice = TypeVar("TNotice", bound="BaseNotice")
 
-
-class BaseNotice(BaseMapper):
+class BaseNotice(BaseMapper[TDataBase]):
     """Notice object"""
 
     PROPERTIES = (
@@ -32,24 +29,24 @@ class BaseNotice(BaseMapper):
     )
 
     # Meh, needs to be repeated if we want to allow subclasses to have restricted attributes
-    __slots__ = ATTRIBUTES + INTERNAL + tuple(['_%s' % p for p in PROPERTIES])
+    __slots__ = ATTRIBUTES + INTERNAL + tuple([f"_{p}" for p in PROPERTIES])
 
-    DATE_ARGS = {
+    DATE_ARGS = frozenset((
         'show_from',
         'show_until'
-    }
+    ))
 
-    VALID_CATEGORIES = {
+    VALID_CATEGORIES = frozenset((
         'error',
         'info',
         'warning',
-    }
+    ))
 
-    def __init__(self, db: DataBase, notice_id: str, *, category: str = "info",
+    def __init__(self, db: TDataBase, notice_id: str, *, category: str = "info",
                  teaser: str = "placeholder", text: str = "placeholder",
-                 show_from: Union[datetime, None] = None,
-                 show_until: Union[datetime, None] = None):
-        super(BaseNotice, self).__init__(db, "notice:{}".format(notice_id))
+                 show_from: datetime | None = None,
+                 show_until: datetime | None = None):
+        super().__init__(db, f"notice:{notice_id}")
         self._id: str = notice_id
         self.category = category
 
@@ -72,54 +69,29 @@ class BaseNotice(BaseMapper):
     @category.setter
     def category(self, val: str) -> None:
         if val not in self.VALID_CATEGORIES:
-            raise ValueError("Invalid category {!r}".format(val))
+            raise ValueError(f"Invalid category {val!r}")
         self._category = val
 
 
-def expiring_async_mixin(klass):
-    """Override async_mixin to expire the object"""
-    def commit_expire(fn):
-        @wraps(fn)
-        async def wrapper(self):
-            ret = await fn(self)
-            # aio-redis expireat can't deal with datetime objects, but converting datetimes to timestamps sucks,
-            # so use expire on the difference instead
-            td = self.show_until - now()
-            await self._db.expire(self._key, int(td.total_seconds()))
-            return ret
-        return wrapper
-
-    klass = async_mixin(klass)
-    klass.commit = commit_expire(klass.commit)
-
-    return klass
-
-
-def expiring_sync_mixin(klass):
-    """Override the sync_mixin to expire the object"""
-    def commit_expire(fn):
-        @wraps(fn)
-        def wrapper(self):
-            ret = fn(self)
-            # regular redis doesn't deal with datetime objects anymore either, so also use expire on the difference
-            td = self.show_until - now()
-            self._db.expire(self._key, int(td.total_seconds()))
-            return ret
-        return wrapper
-
-    klass = sync_mixin(klass)
-    klass.commit = commit_expire(klass.commit)
-
-    return klass
-
-
-@expiring_async_mixin
-class AsyncNotice(BaseNotice):
+class AsyncNotice(AsyncDBMixin, BaseNotice[AsyncDB]):
     """Notice object using fetch/commit co-routines"""
     __slots__ = ()
 
+    async def commit(self) -> int:
+        """Commit the notice to the database and set an expiration"""
+        ret = await super().commit()
+        td = self.show_until - now()
+        await self._db.expire(self._key, int(td.total_seconds()))
+        return ret
 
-@expiring_sync_mixin
-class SyncNotice(BaseNotice):
+
+class SyncNotice(SyncDBMixin, BaseNotice[SyncDB]):
     """Notice object using sync fetch/commit functions"""
     __slots__ = ()
+
+    def commit(self) -> int:
+        """Commit the notice to the database and set an expiration"""
+        ret = super().commit()
+        td = self.show_until - now()
+        self._db.expire(self._key, int(td.total_seconds()))
+        return ret

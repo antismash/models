@@ -1,0 +1,218 @@
+# Single source of truth for the antiSMASH parameters a job can carry.
+#
+# Every service that handles jobs (models, web API, dispatcher, UIs and the
+# planned Go replacement) derives its knowledge of antiSMASH options from this
+# file. Only antiSMASH options belong here; infrastructure fields of a job
+# (state, status, email, ip_addr, queues, ...) are defined in the job model.
+#
+# Each parameter is a table under [parameters.<name>]; <name> is also the field
+# name in the Redis job hash. Keys:
+#   type        required, one of: bool, int, float, string, enum
+#   values      required for enum, forbidden otherwise: the allowed values,
+#               either a list (same for all versions) or a table of lists
+#               keyed by antiSMASH major version, where each list applies from
+#               its version until the next listed one, e.g.
+#                 [parameters.foo.values]
+#                 3 = ["a", "b"]
+#                 5 = ["a", "c"]
+#               The first key must match introduced, if that is set; the first
+#               list also covers older versions otherwise.
+#   nullable    enum only, optional (default false): whether "unset" is valid
+#   description optional, human-readable summary
+#   introduced  optional: first antiSMASH major version supporting the
+#               parameter; if left out, supported by all older versions
+#   former_names optional: earlier names of the parameter's Redis field,
+#               newest first. Readers fall back to these fields when the
+#               current one is missing, so stored jobs stay readable.
+#               Writers only use the current name. Drop a former name once
+#               no stored job uses it any more.
+#   removed     optional: first antiSMASH major version NOT supporting the
+#               parameter any more; if left out, still supported
+#               A parameter is supported by major version v if
+#               introduced <= v < removed.
+#
+# Redis encoding of a value of each type (the contract every implementation
+# must follow when reading or writing job:<id> hashes):
+#   bool    "True" or "False"; on reading, anything but "False" is true
+#   int     decimal integer, e.g. "42"
+#   float   decimal number, e.g. "0.25"
+#   string  the string itself
+#   enum    the string itself
+# An unset value is stored by leaving the field out of the hash.
+
+schema_version = 1
+
+[parameters.all_orfs]
+type = "bool"
+description = "Run on all open reading frames"
+removed = 5
+
+[parameters.asf]
+type = "bool"
+description = "ActiveSiteFinder"
+
+[parameters.borderpredict]
+type = "bool"
+description = "ClusterFinder border prediction"
+removed = 6
+
+[parameters.cassis]
+type = "bool"
+description = "CASSIS cluster border prediction for fungi"
+introduced = 4
+
+[parameters.cc_mibig]
+type = "bool"
+description = "MIBiG cluster comparison"
+introduced = 6
+
+[parameters.cf_cdsnr]
+type = "int"
+description = "ClusterFinder minimum number of CDSs"
+removed = 6
+
+[parameters.cf_npfams]
+type = "int"
+description = "ClusterFinder minimum number of Pfam domains"
+removed = 6
+
+[parameters.cf_threshold]
+type = "float"
+description = "ClusterFinder probability threshold"
+removed = 6
+
+[parameters.clusterblast]
+type = "bool"
+description = "ClusterBlast"
+
+[parameters.clusterfinder]
+type = "bool"
+description = "ClusterFinder"
+removed = 6
+
+[parameters.clusterhmmer]
+type = "bool"
+description = "Cluster Pfam analysis"
+introduced = 5
+
+[parameters.from_pos]
+type = "int"
+description = "Start position of the region to analyse"
+
+[parameters.full_hmmer]
+type = "bool"
+description = "Whole-genome Pfam analysis"
+
+[parameters.genefinding_tool]
+type = "enum"
+description = "Gene finding tool"
+former_names = ["genefinder"]
+
+[parameters.genefinding_tool.values]
+3 = ["glimmer", "prodigal", "prodigal-m", "none"]
+5 = ["glimmerhmm", "prodigal", "prodigal-m", "none", "error"]
+8 = ["prodigal", "prodigal-m", "none", "error"]
+
+[parameters.hmmdetection_strictness]
+type = "enum"
+values = ["strict", "relaxed", "loose"]
+nullable = true
+description = "Strictness of the rule-based cluster detection"
+introduced = 5
+
+[parameters.inclusive]
+type = "bool"
+description = "ClusterFinder inclusive mode"
+removed = 6
+
+[parameters.knownclusterblast]
+type = "bool"
+description = "KnownClusterBlast"
+
+[parameters.minimal]
+type = "bool"
+description = "Only run the minimal set of analyses"
+introduced = 4
+removed = 9
+
+[parameters.ncbi_context]
+type = "bool"
+description = "NCBI genomic context links"
+introduced = 8
+
+[parameters.pfam2go]
+type = "bool"
+description = "Pfam-based GO term annotation"
+introduced = 5
+
+[parameters.rre]
+type = "bool"
+description = "RREFinder"
+introduced = 6
+
+[parameters.rre_cutoff]
+type = "float"
+description = "RREFinder bitscore cutoff"
+introduced = 6
+
+[parameters.rre_minlength]
+type = "int"
+description = "RREFinder minimum length"
+introduced = 6
+
+[parameters.seed]
+type = "int"
+description = "Random seed"
+removed = 5
+
+[parameters.sideload_simple]
+type = "string"
+description = "Simple sideload in the form ACCESSION:START-END"
+introduced = 6
+
+[parameters.smcog_trees]
+type = "bool"
+description = "smCoG phylogenetic trees"
+introduced = 5
+removed = 9
+
+[parameters.smcogs]
+type = "bool"
+description = "smCoG analysis"
+removed = 5
+
+[parameters.subclusterblast]
+type = "bool"
+description = "SubClusterBlast"
+removed = 9
+
+[parameters.subclusters]
+type = "bool"
+description = "Subcluster analysis"
+introduced = 9
+
+[parameters.tfbs]
+type = "bool"
+description = "TFBS analysis"
+introduced = 7
+
+[parameters.tigrfam]
+type = "bool"
+description = "TIGRFam analysis"
+introduced = 6
+
+[parameters.to_pos]
+type = "int"
+description = "End position of the region to analyse"
+
+[parameters.transatpks_da]
+type = "bool"
+description = "trans-AT PKS domain analysis"
+introduced = 4
+removed = 5
+
+[parameters.tta]
+type = "bool"
+description = "TTA codon detection"
+introduced = 4
+removed = 5

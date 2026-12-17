@@ -1,11 +1,12 @@
 import pytest
+
 from antismash_models import utils
-from antismash_models.job import BaseJob, AsyncJob, SyncJob
+from antismash_models.job import AsyncJob, SyncJob
 
 
 def test_init(sync_db):
     fake_id = 'taxon-fake'
-    job = BaseJob(sync_db, fake_id)
+    job = SyncJob(sync_db, fake_id)
 
     assert job.job_id == fake_id
     assert job.taxon == 'taxon'
@@ -24,18 +25,11 @@ def test_init(sync_db):
     job.molecule_type = 'nucleotide'
     assert job.molecule_type == 'nucl'
 
-    assert job.genefinder == 'none'
+    assert job.genefinding_tool == 'none'
     with pytest.raises(ValueError):
-        job.genefinder = 'bob'
-    job.genefinder = 'prodigal'
-    assert job.genefinder == 'prodigal'
-
-    assert job.genefinding == 'prodigal'
-    with pytest.raises(ValueError):
-        job.genefinding = 'bob'
-    job.genefinding = 'none'
-    assert job.genefinding == 'none'
-    assert job.genefinder == job.genefinding
+        job.genefinding_tool = 'bob'
+    job.genefinding_tool = 'prodigal'
+    assert job.genefinding_tool == 'prodigal'
 
     assert job.target_queues == []
     assert job.trace == []
@@ -59,7 +53,7 @@ def test_init(sync_db):
 
 def test_init_legacy(sync_db):
     fake_id = 'a7db5650-ec0d-4ca8-b3b2-c5de27a8cdf3'
-    job = BaseJob(sync_db, fake_id)
+    job = SyncJob(sync_db, fake_id)
     assert job._legacy
     assert job.taxon == 'bacteria'
 
@@ -67,8 +61,8 @@ def test_init_legacy(sync_db):
     job.status = "done: All finished"
     assert job.state == 'done'
 
-    job.genefinder = 'prodigal_m'
-    assert job.genefinder == 'prodigal-m'
+    job.genefinding_tool = 'prodigal_m'
+    assert job.genefinding_tool == 'prodigal-m'
 
     job.molecule_type = None
     assert job.molecule_type == 'nucl'
@@ -79,7 +73,7 @@ def test_init_legacy(sync_db):
 
 def test_legacy_from_state(sync_db):
     fake_id = 'bacteria-fake'
-    job = BaseJob(sync_db, fake_id)
+    job = SyncJob(sync_db, fake_id)
     assert not job._legacy
 
     job.state = None
@@ -90,27 +84,27 @@ def test_legacy_from_state(sync_db):
 def test_fromExisting(sync_db):
     first_id = 'bacteria-first'
     second_id = 'bacteria-second'
-    first_job = BaseJob(sync_db, first_id)
+    first_job = SyncJob(sync_db, first_id)
     first_job.download = 'FAKE1234'
 
-    second_job = BaseJob.fromExisting(second_id, first_job)
+    second_job = SyncJob.fromExisting(second_id, first_job)
     assert first_job.job_id != second_job.job_id
     assert first_job.download == second_job.download
     assert second_job.original_id == first_job.job_id
 
-    with pytest.raises(ValueError):
-        SyncJob.fromExisting('bactaria-broken', first_job)
+    with pytest.raises(TypeError):
+        AsyncJob.fromExisting('bactaria-broken', first_job)
 
 
 def test_is_valid_taxon():
-    assert BaseJob.is_valid_taxon('bacteria')
-    assert BaseJob.is_valid_taxon('fungi')
-    assert BaseJob.is_valid_taxon('bob') is False
+    assert SyncJob.is_valid_taxon('bacteria')
+    assert SyncJob.is_valid_taxon('fungi')
+    assert SyncJob.is_valid_taxon('bob') is False
 
 
 def test_sideload_simple_validation(sync_db):
     fake_id = "bacteria-test"
-    job = BaseJob(sync_db, fake_id)
+    job = SyncJob(sync_db, fake_id)
     job.sideload_simple = "NC_12345:123-456"
 
     with pytest.raises(ValueError):
@@ -131,7 +125,7 @@ def test_sideload_simple_validation(sync_db):
 
 def test_to_dict(sync_db):
     fake_id = 'taxon-fake'
-    job = BaseJob(sync_db, fake_id)
+    job = SyncJob(sync_db, fake_id)
     job.tta = True
     now = utils.now()
     job.added = now
@@ -141,7 +135,7 @@ def test_to_dict(sync_db):
     job.hmmdetection_strictness = 'strict'
 
     expected = {
-        'genefinder': 'none',
+        'genefinding_tool': 'none',
         'job_id': fake_id,
         'taxon': 'taxon',
         'molecule_type': 'nucl',
@@ -162,9 +156,9 @@ def test_to_dict(sync_db):
 
 def test_str(sync_db):
     fake_id = 'taxon-fake'
-    job = BaseJob(sync_db, fake_id)
+    job = SyncJob(sync_db, fake_id)
 
-    assert str(job) == "Job(id: {}, state: created)".format(fake_id)
+    assert str(job) == f"Job(id: {fake_id}, state: created)"
 
 
 @pytest.mark.asyncio
