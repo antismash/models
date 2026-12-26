@@ -1,0 +1,101 @@
+{
+  "key": "notice:maintenance",
+  "cases": [
+    {
+      "name": "dates with microseconds",
+      "direction": "both",
+      "object": {
+        "category": "info",
+        "show_from": "2026-12-26T12:30:00.123456Z",
+        "show_until": "2099-01-02T12:30:00Z",
+        "teaser": "Maintenance",
+        "text": "The server is down on Friday."
+      },
+      "hash": {
+        "category": "info",
+        "show_from": "2026-12-26 12:30:00.123456",
+        "show_until": "2099-01-02 12:30:00.000000",
+        "teaser": "Maintenance",
+        "text": "The server is down on Friday."
+      }
+    },
+    {
+      "name": "non-ASCII text",
+      "direction": "both",
+      "object": {
+        "category": "warning",
+        "show_from": "2026-12-26T12:30:00Z",
+        "show_until": "2099-01-02T12:30:00Z",
+        "teaser": "Köln – β-lactams",
+        "text": "First line\nSecond line with <b>\"markup\"</b>"
+      },
+      "hash": {
+        "category": "warning",
+        "show_from": "2026-12-26 12:30:00.000000",
+        "show_until": "2099-01-02 12:30:00.000000",
+        "teaser": "Köln – β-lactams",
+        "text": "First line\nSecond line with <b>\"markup\"</b>"
+      }
+    },
+    {
+      "name": "other time zones are stored as UTC",
+      "direction": "encode",
+      "object": {
+        "category": "error",
+        "show_from": "2026-12-26T00:30:00+01:00",
+        "show_until": "2099-01-02T00:30:00+01:00",
+        "teaser": "Maintenance",
+        "text": "The server is down on Friday."
+      },
+      "hash": {
+        "category": "error",
+        "show_from": "2026-12-25 23:30:00.000000",
+        "show_until": "2099-01-01 23:30:00.000000",
+        "teaser": "Maintenance",
+        "text": "The server is down on Friday."
+      }
+    },
+    {
+      "name": "dates without fractional seconds",
+      "direction": "decode",
+      "object": {
+        "category": "info",
+        "show_from": "2026-12-26T12:30:00Z",
+        "show_until": "2099-01-02T12:30:00Z",
+        "teaser": "Maintenance",
+        "text": "The server is down on Friday."
+      },
+      "hash": {
+        "category": "info",
+        "show_from": "2026-12-26 12:30:00",
+        "show_until": "2099-01-02 12:30:00",
+        "teaser": "Maintenance",
+        "text": "The server is down on Friday."
+      }
+    },
+    {
+      "name": "unknown category",
+      "direction": "decode",
+      "error": true,
+      "hash": {
+        "category": "gossip",
+        "show_from": "2026-12-26 12:30:00.000000",
+        "show_until": "2099-01-02 12:30:00.000000",
+        "teaser": "Maintenance",
+        "text": "The server is down on Friday."
+      }
+    },
+    {
+      "name": "show_until is not a date",
+      "direction": "decode",
+      "error": true,
+      "hash": {
+        "category": "info",
+        "show_from": "2026-12-26 12:30:00.000000",
+        "show_until": "next week",
+        "teaser": "Maintenance",
+        "text": "The server is down on Friday."
+      }
+    }
+  ]
+}

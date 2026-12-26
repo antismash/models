@@ -3,6 +3,7 @@ package asmodels
 import (
 	"fmt"
 	"strconv"
+	"time"
 )
 
 // formatBool writes booleans the way Python's str() does.
@@ -31,4 +32,24 @@ func parseInt(hash map[string]string, field string) (int, error) {
 		return 0, fmt.Errorf("field %s: %w", field, err)
 	}
 	return n, nil
+}
+
+// formatTime writes times in UTC with microseconds, like the Python models.
+func formatTime(t time.Time) string {
+	return t.UTC().Format("2006-01-02 15:04:05.000000")
+}
+
+// parseTime reads times with or without fractional seconds, always as UTC.
+// A missing field is the zero time.
+func parseTime(hash map[string]string, field string) (time.Time, error) {
+	value, ok := hash[field]
+	if !ok {
+		return time.Time{}, nil
+	}
+	// time.Parse accepts fractional seconds even though the layout has none.
+	t, err := time.Parse("2006-01-02 15:04:05", value)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("field %s: %w", field, err)
+	}
+	return t, nil
 }

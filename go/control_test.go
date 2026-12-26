@@ -1,45 +1,14 @@
 package asmodels_test
 
 import (
-	"encoding/json"
 	"maps"
-	"os"
 	"testing"
 
 	"go.kblin.dev/asmodels"
 )
 
-type controlFixture struct {
-	Key        string `json:"key"`
-	TTLSeconds int    `json:"ttl_seconds"`
-	Cases      []struct {
-		Name      string            `json:"name"`
-		Direction string            `json:"direction"`
-		Error     bool              `json:"error"`
-		Object    asmodels.Control  `json:"object"`
-		Hash      map[string]string `json:"hash"`
-	} `json:"cases"`
-}
-
-func loadControlFixture(t *testing.T) controlFixture {
-	t.Helper()
-	f, err := os.Open("../testdata/control.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-
-	var fixture controlFixture
-	dec := json.NewDecoder(f)
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&fixture); err != nil {
-		t.Fatal(err)
-	}
-	return fixture
-}
-
 func TestControlFixture(t *testing.T) {
-	fixture := loadControlFixture(t)
+	fixture := loadFixture[asmodels.Control](t, "control.json")
 	if got := int(asmodels.ControlTimeout.Seconds()); got != fixture.TTLSeconds {
 		t.Errorf("ControlTimeout = %ds, want %ds", got, fixture.TTLSeconds)
 	}
