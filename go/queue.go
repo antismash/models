@@ -36,6 +36,16 @@ func (q Queue) Push(ctx context.Context, job Job) error {
 	return q.store.transaction(ctx, append(cmds, q.lpush(job.ID))...)
 }
 
+// PushFront is like Push, but makes the Job the next one in the queue.
+func (q Queue) PushFront(ctx context.Context, job Job) error {
+	cmds, err := q.store.saveJob(job)
+	if err != nil {
+		return err
+	}
+	rpush := q.store.db.B().Rpush().Key(q.name).Element(job.ID).Build()
+	return q.store.transaction(ctx, append(cmds, rpush)...)
+}
+
 // Move saves the Job and moves it from this queue to the target, atomically.
 //
 // The caller must own the queue. If the Job is no longer on it, it still gets

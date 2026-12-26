@@ -68,6 +68,19 @@ func (s *Store) SaveNotice(ctx context.Context, notice Notice) error {
 	)
 }
 
+// DeleteNotice removes a Notice. It returns ErrNotFound if there is none.
+func (s *Store) DeleteNotice(ctx context.Context, id string) error {
+	key := Notice{ID: id}.Key()
+	deleted, err := s.db.Do(ctx, s.db.B().Del().Key(key).Build()).AsInt64()
+	if err != nil {
+		return fmt.Errorf("asmodels: %w", err)
+	}
+	if deleted == 0 {
+		return fmt.Errorf("asmodels: %s: %w", key, ErrNotFound)
+	}
+	return nil
+}
+
 // LoadControl gets a Control from the database.
 func (s *Store) LoadControl(ctx context.Context, name string) (Control, error) {
 	control := Control{Name: name}
