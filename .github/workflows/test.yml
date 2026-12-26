@@ -6,7 +6,7 @@ on:
   pull_request:
 
 jobs:
-  build:
+  pybuild:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -40,7 +40,7 @@ jobs:
       run: |
         make coverage
 
-  package:
+  pypackage:
     runs-on: ubuntu-latest
 
     steps:
@@ -61,3 +61,25 @@ jobs:
         /tmp/smoke/bin/pip install python/dist/*.whl
         cd /tmp
         /tmp/smoke/bin/python -c "from antismash_models.parameters import PARAMETERS; assert PARAMETERS"
+
+  gobuild:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: go
+    strategy:
+      matrix:
+        go-version: [oldstable, stable]
+
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-go@v5
+      with:
+        go-version: ${{ matrix.go-version }}
+        # cache-dependency-path: go/go.sum
+    - name: Check formatting
+      run: test -z "$(gofmt -l .)"
+    - name: Check go.mod is tidy
+      run: go mod tidy -diff
+    - run: go vet ./...
+    - run: go test ./...
