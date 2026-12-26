@@ -144,8 +144,10 @@ class AsyncDBMixin(BaseMapper[AsyncDB]):
         self._parse(args, values)
         return self
 
-    async def commit(self) -> int:
-        return await self._db.hset(self._key, mapping=dict(self.to_dict().items()))  # for mypy
+    async def commit(self, connection: AsyncDB | None = None) -> None:
+        """Save the object, optionally as part of a caller's connection"""
+        db = self._db if connection is None else connection
+        await db.hset(self._key, mapping=dict(self.to_dict().items()))  # for mypy
 
     async def delete(self) -> int:
         return await self._db.delete(self._key)
@@ -168,8 +170,10 @@ class SyncDBMixin(BaseMapper[SyncDB]):
         self._parse(args, values)
         return self
 
-    def commit(self) -> int:
-        return self._db.hset(self._key, mapping=dict(self.to_dict().items()))  # make mypy happy
+    def commit(self, connection: SyncDB | None = None) -> None:
+        """Save the object, optionally as part of a caller's connection"""
+        db = self._db if connection is None else connection
+        db.hset(self._key, mapping=dict(self.to_dict().items()))  # make mypy happy
 
     def delete(self) -> int:
         return self._db.delete(self._key)

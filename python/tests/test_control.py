@@ -1,6 +1,8 @@
 import asyncio
-import pytest
 import time
+
+import pytest
+from fakeredis import FakeAsyncRedis, FakeRedis
 
 from antismash_models.control import AsyncControl, SyncControl
 
@@ -88,3 +90,27 @@ def test_sync_alive(sync_db):
     control.alive()
     new_ttl = sync_db.ttl('control:name')
     assert -1 < old_ttl <= new_ttl
+
+
+@pytest.mark.asyncio
+async def test_async_commit_uses_given_connection(async_db):
+    other_db = FakeAsyncRedis(encoding='utf-8', decode_responses=True)
+    control = AsyncControl(async_db, 'name', 42)
+
+    await control.commit(other_db)
+
+    other = await AsyncControl(other_db, 'name', 0).fetch()
+    assert other.max_jobs == 42
+    assert await other_db.ttl('control:name') > 0
+    assert not await async_db.exists('control:name')
+
+
+def test_sync_commit_uses_given_connection(sync_db):
+    other_db = FakeRedis(encoding='utf-8', decode_responses=True)
+    control = SyncControl(sync_db, 'name', 42)
+
+    control.commit(other_db)
+
+    assert SyncControl(other_db, 'name', 0).fetch().max_jobs == 42
+    assert other_db.ttl('control:name') > 0
+    assert not sync_db.exists('control:name')

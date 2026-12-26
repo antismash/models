@@ -1,7 +1,8 @@
 """Tests for the Notice objects"""
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 
 import pytest
+from fakeredis import FakeAsyncRedis, FakeRedis
 
 from antismash_models.notice import AsyncNotice, SyncNotice
 
@@ -62,3 +63,20 @@ async def test_async_expire(async_db):
     await notice.commit()
     # default expiration is 1 week == 604800 seconds
     assert await async_db.ttl(notice._key) <= 604800
+
+
+def test_commit_uses_given_connection(sync_db):
+    other = FakeRedis(encoding='utf-8', decode_responses=True)
+    notice = SyncNotice(sync_db, 'fake')
+    notice.commit(connection=other)
+
+    assert other.exists(notice._key) == 1
+
+
+@pytest.mark.asyncio
+async def test_async_commit_uses_given_connection(async_db):
+    other = FakeAsyncRedis(encoding='utf-8', decode_responses=True)
+    notice = AsyncNotice(async_db, 'fake')
+    await notice.commit(connection=other)
+
+    assert await other.exists(notice._key) == 1

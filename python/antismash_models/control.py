@@ -59,27 +59,27 @@ class AsyncControl(AsyncDBMixin, BaseControl[AsyncDB]):
     """Control object using fetch/commit co-routines"""
     __slots__ = ()
 
-    async def commit(self) -> int:
+    async def commit(self, connection: AsyncDB | None = None) -> None:
         """Commit the object to the database while bumping the keepalive timer."""
-        ret = await super().commit()
-        await self.alive()
-        return ret
+        await super().commit(connection)
+        await self.alive(connection)
 
-    async def alive(self) -> bool:
+    async def alive(self, connection: AsyncDB | None = None) -> None:
         """Keep the object alive in the database."""
-        return await self._db.expire(self._key, CONTROL_TIMEOUT)
+        db = self._db if connection is None else connection
+        await db.expire(self._key, CONTROL_TIMEOUT)
 
 
 class SyncControl(SyncDBMixin, BaseControl[SyncDB]):
     """Control object using sync fetch/commit functions"""
     __slots__ = ()
 
-    def commit(self) -> int:
+    def commit(self, connection: SyncDB | None = None) -> None:
         """Commit the object to the database while bumping the keepalive timer."""
-        ret = super().commit()
-        self.alive()
-        return ret
+        super().commit(connection)
+        self.alive(connection)
 
-    def alive(self) -> bool:
+    def alive(self, connection: SyncDB | None = None) -> None:
         """Keep the object alive in the database."""
-        return self._db.expire(self._key, CONTROL_TIMEOUT)
+        db = self._db if connection is None else connection
+        db.expire(self._key, CONTROL_TIMEOUT)

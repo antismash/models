@@ -77,21 +77,21 @@ class AsyncNotice(AsyncDBMixin, BaseNotice[AsyncDB]):
     """Notice object using fetch/commit co-routines"""
     __slots__ = ()
 
-    async def commit(self) -> int:
+    async def commit(self, connection: AsyncDB | None = None) -> None:
         """Commit the notice to the database and set an expiration"""
-        ret = await super().commit()
+        await super().commit(connection)
         td = self.show_until - now()
-        await self._db.expire(self._key, int(td.total_seconds()))
-        return ret
+        db = self._db if connection is None else connection
+        await db.expire(self._key, int(td.total_seconds()))
 
 
 class SyncNotice(SyncDBMixin, BaseNotice[SyncDB]):
     """Notice object using sync fetch/commit functions"""
     __slots__ = ()
 
-    def commit(self) -> int:
+    def commit(self, connection: SyncDB | None = None) -> None:
         """Commit the notice to the database and set an expiration"""
-        ret = super().commit()
+        super().commit(connection)
         td = self.show_until - now()
-        self._db.expire(self._key, int(td.total_seconds()))
-        return ret
+        db = self._db if connection is None else connection
+        db.expire(self._key, int(td.total_seconds()))
