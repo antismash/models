@@ -19,12 +19,16 @@ func TestNoticeFixture(t *testing.T) {
 				t.Errorf("Key() = %q, want %q", key, fix.Key)
 			}
 
-			if tc.Direction != "decode" {
-				if hash := want.MarshalHash(); !maps.Equal(hash, tc.Hash) {
+			if tc.encode() {
+				hash, err := want.MarshalHash()
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !maps.Equal(hash, tc.Hash) {
 					t.Errorf("MarshalHash() = %v, want %v", hash, tc.Hash)
 				}
 			}
-			if tc.Direction == "encode" {
+			if !tc.decode() {
 				return
 			}
 
@@ -46,6 +50,25 @@ func TestNoticeFixture(t *testing.T) {
 	}
 }
 
+func TestNoticeWithUnknownCategoryCannotBeStored(t *testing.T) {
+	notice := asmodels.NewNotice("maintenance", "gossip", "Maintenance", "Down on Friday")
+	if hash, err := notice.MarshalHash(); err == nil {
+		t.Errorf("MarshalHash() = %v, want an error", hash)
+	}
+}
+
+func TestNoticeIsUnchangedOnError(t *testing.T) {
+	want := asmodels.NewNotice("maintenance", asmodels.NoticeInfo, "Maintenance", "Down on Friday")
+	got := want
+	hash := map[string]string{"category": "error", "show_until": "next week", "teaser": "Other"}
+	if err := got.UnmarshalHash(hash); err == nil {
+		t.Fatal("UnmarshalHash() succeeded, want an error")
+	}
+	if got != want {
+		t.Errorf("changed to %+v, want %+v", got, want)
+	}
+}
+
 func TestNewNotice(t *testing.T) {
 	before := time.Now().Truncate(time.Microsecond)
 	notice := asmodels.NewNotice("maintenance", asmodels.NoticeInfo, "Maintenance", "Down on Friday")
@@ -59,8 +82,12 @@ func TestNewNotice(t *testing.T) {
 	}
 
 	// Nothing gets lost when storing it.
+	hash, err := notice.MarshalHash()
+	if err != nil {
+		t.Fatal(err)
+	}
 	stored := asmodels.Notice{ID: notice.ID}
-	if err := stored.UnmarshalHash(notice.MarshalHash()); err != nil {
+	if err := stored.UnmarshalHash(hash); err != nil {
 		t.Fatal(err)
 	}
 	if stored != notice {

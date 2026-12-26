@@ -1,6 +1,7 @@
 package asmodels
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"time"
@@ -53,3 +54,128 @@ func parseTime(hash map[string]string, field string) (time.Time, error) {
 	}
 	return t, nil
 }
+
+// hashReader reads several fields and remembers the first error.
+type hashReader struct {
+	hash map[string]string
+	err  error
+}
+
+func (r *hashReader) fail(err error) {
+	if r.err == nil {
+		r.err = err
+	}
+}
+
+func (r *hashReader) time(field string) time.Time {
+	t, err := parseTime(r.hash, field)
+	if err != nil {
+		r.fail(err)
+	}
+	return t
+}
+
+// list reads a missing field as an empty list.
+func (r *hashReader) list(field string) []string {
+	list := []string{}
+	if value, ok := r.hash[field]; ok {
+		if err := json.Unmarshal([]byte(value), &list); err != nil {
+			r.fail(fmt.Errorf("field %s: %w", field, err))
+		}
+	}
+	return list
+}
+
+// lookup reads a field that may be stored under a former name.
+func (r *hashReader) lookup(field string, formerNames ...string) (string, bool) {
+	if value, ok := r.hash[field]; ok {
+		return value, true
+	}
+	for _, name := range formerNames {
+		if value, ok := r.hash[name]; ok {
+			return value, true
+		}
+	}
+	return "", false
+}
+
+// string reads a missing field as "".
+func (r *hashReader) string(field string, formerNames ...string) string {
+	value, _ := r.lookup(field, formerNames...)
+	return value
+}
+
+// The opt methods read a missing field as nil.
+
+func (r *hashReader) optString(field string, formerNames ...string) *string {
+	value, ok := r.lookup(field, formerNames...)
+	if !ok {
+		return nil
+	}
+	return &value
+}
+
+func (r *hashReader) optBool(field string, formerNames ...string) *bool {
+	value, ok := r.lookup(field, formerNames...)
+	if !ok {
+		return nil
+	}
+	return new(value != "False")
+}
+
+func (r *hashReader) optInt(field string, formerNames ...string) *int {
+	value, ok := r.lookup(field, formerNames...)
+	if !ok {
+		return nil
+	}
+	n, err := strconv.Atoi(value)
+	if err != nil {
+		r.fail(fmt.Errorf("field %s: %w", field, err))
+	}
+	return &n
+}
+
+func (r *hashReader) optFloat(field string, formerNames ...string) *float64 {
+	value, ok := r.lookup(field, formerNames...)
+	if !ok {
+		return nil
+	}
+	f, err := strconv.ParseFloat(value, 64)
+	if err != nil {
+		r.fail(fmt.Errorf("field %s: %w", field, err))
+	}
+	return &f
+}
+
+func formatFloat(f float64) string {
+	return strconv.FormatFloat(f, 'f', -1, 64)
+}
+
+// formatList writes a list as JSON. A nil list is written as [], because
+// Python would read null as None.
+func formatList(list []string) string {
+	if list == nil {
+		list = []string{}
+	}
+	data, err := json.Marshal(list)
+	if err != nil {
+		panic(err) // can't happen for strings
+	}
+	return string(data)
+}
+
+// setString sets a field unless the value is empty.
+func setString(hash map[string]string, field, value string) {
+	if value != "" {
+		hash[field] = value
+	}
+}
+
+// setOpt sets a field unless the value is nil.
+func setOpt[T any](hash map[string]string, field string, value *T, format func(T) string) {
+	if value != nil {
+		hash[field] = format(*value)
+	}
+}
+
+func formatString(s string) string { return s }

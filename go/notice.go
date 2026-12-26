@@ -56,15 +56,19 @@ func (n Notice) Key() string {
 	return "notice:" + n.ID
 }
 
-// MarshalHash converts the Notice to the fields of its database hash.
-func (n Notice) MarshalHash() map[string]string {
+// MarshalHash converts the Notice to the fields of its database hash. It
+// returns an error if the category is unknown.
+func (n Notice) MarshalHash() (map[string]string, error) {
+	if !n.Category.Valid() {
+		return nil, fmt.Errorf("asmodels: invalid notice: unknown category %q", n.Category)
+	}
 	return map[string]string{
 		"category":   string(n.Category),
 		"show_from":  formatTime(n.ShowFrom),
 		"show_until": formatTime(n.ShowUntil),
 		"teaser":     n.Teaser,
 		"text":       n.Text,
-	}
+	}, nil
 }
 
 // UnmarshalHash sets the Notice from the fields of its database hash. The ID

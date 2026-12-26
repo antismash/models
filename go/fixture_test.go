@@ -16,10 +16,19 @@ type fixture[T any] struct {
 
 type fixtureCase[T any] struct {
 	Name      string            `json:"name"`
+	Key       string            `json:"key"`       // only if it differs between cases
 	Direction string            `json:"direction"` // encode, decode or both
 	Error     bool              `json:"error"`
 	Object    T                 `json:"object"`
 	Hash      map[string]string `json:"hash"`
+}
+
+func (tc fixtureCase[T]) encode() bool {
+	return tc.Direction == "encode" || tc.Direction == "both"
+}
+
+func (tc fixtureCase[T]) decode() bool {
+	return tc.Direction == "decode" || tc.Direction == "both"
 }
 
 func loadFixture[T any](t *testing.T, name string) fixture[T] {
@@ -35,6 +44,11 @@ func loadFixture[T any](t *testing.T, name string) fixture[T] {
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&fix); err != nil {
 		t.Fatal(err)
+	}
+	for _, tc := range fix.Cases {
+		if !tc.encode() && !tc.decode() {
+			t.Fatalf("%s: case %q has unknown direction %q", name, tc.Name, tc.Direction)
+		}
 	}
 	return fix
 }

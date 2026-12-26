@@ -1,0 +1,609 @@
+{
+  "cases": [
+    {
+      "name": "new job without parameters",
+      "direction": "both",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "object": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26T12:30:00.123456Z",
+        "last_changed": "2026-12-26T12:45:00Z",
+        "needs_download": false,
+        "sideloads": [],
+        "target_queues": [],
+        "trace": [],
+        "genefinding_tool": "none"
+      },
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "none"
+      }
+    },
+    {
+      "name": "job with parameters",
+      "direction": "both",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "object": {
+        "state": "queued",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26T12:30:00.123456Z",
+        "last_changed": "2026-12-26T12:45:00Z",
+        "needs_download": true,
+        "sideloads": [
+          "first.json",
+          "second.json"
+        ],
+        "target_queues": [
+          "jobs:queued",
+          "jobs:waiting:alice@example.org"
+        ],
+        "trace": [
+          "web-api"
+        ],
+        "genefinding_tool": "prodigal",
+        "jobtype": "antismash8",
+        "email": "alice@example.org",
+        "ip_addr": "192.0.2.1",
+        "dispatcher": "worker-1",
+        "original_id": "bacteria-original",
+        "download": "NC_003888",
+        "filename": "NC_003888.gbk",
+        "gff3": "genes.gff3",
+        "asf": true,
+        "clusterblast": false,
+        "from_pos": 0,
+        "hmmdetection_strictness": "relaxed",
+        "rre": true,
+        "rre_cutoff": 25.5,
+        "rre_minlength": 50,
+        "sideload_simple": "NC_003888:123-456"
+      },
+      "hash": {
+        "state": "queued",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "True",
+        "sideloads": "[\"first.json\", \"second.json\"]",
+        "target_queues": "[\"jobs:queued\", \"jobs:waiting:alice@example.org\"]",
+        "trace": "[\"web-api\"]",
+        "genefinding_tool": "prodigal",
+        "jobtype": "antismash8",
+        "email": "alice@example.org",
+        "ip_addr": "192.0.2.1",
+        "dispatcher": "worker-1",
+        "original_id": "bacteria-original",
+        "download": "NC_003888",
+        "filename": "NC_003888.gbk",
+        "gff3": "genes.gff3",
+        "asf": "True",
+        "clusterblast": "False",
+        "from_pos": "0",
+        "hmmdetection_strictness": "relaxed",
+        "rre": "True",
+        "rre_cutoff": "25.5",
+        "rre_minlength": "50",
+        "sideload_simple": "NC_003888:123-456"
+      }
+    },
+    {
+      "name": "former name of genefinding_tool",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "object": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26T12:30:00.123456Z",
+        "last_changed": "2026-12-26T12:45:00Z",
+        "needs_download": false,
+        "sideloads": [],
+        "target_queues": [],
+        "trace": [],
+        "genefinding_tool": "prodigal"
+      },
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinder": "prodigal"
+      }
+    },
+    {
+      "name": "current name wins over the former one",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "object": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26T12:30:00.123456Z",
+        "last_changed": "2026-12-26T12:45:00Z",
+        "needs_download": false,
+        "sideloads": [],
+        "target_queues": [],
+        "trace": [],
+        "genefinding_tool": "prodigal"
+      },
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "prodigal",
+        "genefinder": "none"
+      }
+    },
+    {
+      "name": "missing lists are empty",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "object": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26T12:30:00.123456Z",
+        "last_changed": "2026-12-26T12:45:00Z",
+        "needs_download": false,
+        "sideloads": [],
+        "target_queues": [],
+        "trace": [],
+        "genefinding_tool": "none"
+      },
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "genefinding_tool": "none"
+      }
+    },
+    {
+      "name": "missing molecule_type is nucl",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "object": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26T12:30:00.123456Z",
+        "last_changed": "2026-12-26T12:45:00Z",
+        "needs_download": false,
+        "sideloads": [],
+        "target_queues": [],
+        "trace": [],
+        "genefinding_tool": "none"
+      },
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "none"
+      }
+    },
+    {
+      "name": "nucleotide is an old name for nucl",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "object": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26T12:30:00.123456Z",
+        "last_changed": "2026-12-26T12:45:00Z",
+        "needs_download": false,
+        "sideloads": [],
+        "target_queues": [],
+        "trace": [],
+        "genefinding_tool": "none"
+      },
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucleotide",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "none"
+      }
+    },
+    {
+      "name": "cleared dispatcher",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "object": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26T12:30:00.123456Z",
+        "last_changed": "2026-12-26T12:45:00Z",
+        "needs_download": false,
+        "sideloads": [],
+        "target_queues": [],
+        "trace": [],
+        "genefinding_tool": "none",
+        "dispatcher": ""
+      },
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "none",
+        "dispatcher": ""
+      }
+    },
+    {
+      "name": "without state, the status decides",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "object": {
+        "state": "done",
+        "status": "done: All finished",
+        "molecule_type": "nucl",
+        "added": "2026-12-26T12:30:00.123456Z",
+        "last_changed": "2026-12-26T12:45:00Z",
+        "needs_download": false,
+        "sideloads": [],
+        "target_queues": [],
+        "trace": [],
+        "genefinding_tool": "none"
+      },
+      "hash": {
+        "status": "done: All finished",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "none"
+      }
+    },
+    {
+      "name": "legacy ID, the status wins over the state",
+      "direction": "decode",
+      "key": "job:a7db5650-ec0d-4ca8-b3b2-c5de27a8cdf3",
+      "object": {
+        "state": "failed",
+        "status": "failed: Runtime exceeded",
+        "molecule_type": "nucl",
+        "added": "2026-12-26T12:30:00.123456Z",
+        "last_changed": "2026-12-26T12:45:00Z",
+        "needs_download": false,
+        "sideloads": [],
+        "target_queues": [],
+        "trace": [],
+        "genefinding_tool": "none"
+      },
+      "hash": {
+        "state": "created",
+        "status": "failed: Runtime exceeded",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "none"
+      }
+    },
+    {
+      "name": "legacy ID, status without a state",
+      "direction": "decode",
+      "key": "job:a7db5650-ec0d-4ca8-b3b2-c5de27a8cdf3",
+      "object": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26T12:30:00.123456Z",
+        "last_changed": "2026-12-26T12:45:00Z",
+        "needs_download": false,
+        "sideloads": [],
+        "target_queues": [],
+        "trace": [],
+        "genefinding_tool": "none"
+      },
+      "hash": {
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "none"
+      }
+    },
+    {
+      "name": "legacy ID, old spelling of prodigal-m",
+      "direction": "decode",
+      "key": "job:a7db5650-ec0d-4ca8-b3b2-c5de27a8cdf3",
+      "object": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26T12:30:00.123456Z",
+        "last_changed": "2026-12-26T12:45:00Z",
+        "needs_download": false,
+        "sideloads": [],
+        "target_queues": [],
+        "trace": [],
+        "genefinding_tool": "prodigal-m"
+      },
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "prodigal_m"
+      }
+    },
+    {
+      "name": "unknown state",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "error": true,
+      "hash": {
+        "state": "bored",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "none"
+      }
+    },
+    {
+      "name": "unknown molecule_type",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "error": true,
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "rna",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "none"
+      }
+    },
+    {
+      "name": "unknown genefinding_tool",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "error": true,
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "guess"
+      }
+    },
+    {
+      "name": "missing genefinding_tool",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "error": true,
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]"
+      }
+    },
+    {
+      "name": "old spelling of prodigal-m without a legacy ID",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "error": true,
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "prodigal_m"
+      }
+    },
+    {
+      "name": "unknown hmmdetection_strictness",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "error": true,
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "none",
+        "hmmdetection_strictness": "lax"
+      }
+    },
+    {
+      "name": "sideload_simple starts with a dash",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "error": true,
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "none",
+        "sideload_simple": "-NC_003888:123-456"
+      }
+    },
+    {
+      "name": "sideload_simple without coordinates",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "error": true,
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "none",
+        "sideload_simple": "NC_003888"
+      }
+    },
+    {
+      "name": "rre_minlength is not a number",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "error": true,
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "none",
+        "rre_minlength": "long"
+      }
+    },
+    {
+      "name": "rre_cutoff is not a number",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "error": true,
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "none",
+        "rre_cutoff": "high"
+      }
+    },
+    {
+      "name": "added is not a date",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "error": true,
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "yesterday",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "[]",
+        "genefinding_tool": "none"
+      }
+    },
+    {
+      "name": "trace is not a list",
+      "direction": "decode",
+      "key": "job:bacteria-11111111-2222-3333-4444-555555555555",
+      "error": true,
+      "hash": {
+        "state": "created",
+        "status": "pending",
+        "molecule_type": "nucl",
+        "added": "2026-12-26 12:30:00.123456",
+        "last_changed": "2026-12-26 12:45:00.000000",
+        "needs_download": "False",
+        "sideloads": "[]",
+        "target_queues": "[]",
+        "trace": "web-api",
+        "genefinding_tool": "none"
+      }
+    }
+  ]
+}

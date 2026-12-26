@@ -37,8 +37,9 @@ func (c Control) Key() string {
 	return "control:" + c.Name
 }
 
-// MarshalHash converts the Control to the fields of its database hash.
-func (c Control) MarshalHash() map[string]string {
+// MarshalHash converts the Control to the fields of its database hash. The
+// error is always nil, it's there to match the other models.
+func (c Control) MarshalHash() (map[string]string, error) {
 	return map[string]string{
 		"name":           c.Name,
 		"max_jobs":       strconv.Itoa(c.MaxJobs),
@@ -47,7 +48,7 @@ func (c Control) MarshalHash() map[string]string {
 		"status":         c.Status,
 		"stop_scheduled": formatBool(c.StopScheduled),
 		"version":        c.Version,
-	}
+	}, nil
 }
 
 // UnmarshalHash sets the Control from the fields of its database hash.
