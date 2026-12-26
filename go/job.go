@@ -137,44 +137,49 @@ func (j Job) validate() error {
 var sideloadSimpleRE = regexp.MustCompile(`^[A-Za-z0-9._][A-Za-z0-9._-]*:[0-9]+-[0-9]+$`)
 
 // MarshalHash converts the Job to the fields of its database hash. It returns
-// an error if a field has an invalid value, or ErrLegacyJob for legacy jobs.
+// an error if the ID is empty, a field has an invalid value, or ErrLegacyJob
+// for legacy jobs.
 //
-// Fields that are not set are left out, so saving the hash also has to delete
-// them from the database. Fields this package doesn't know must be kept, they
-// can come from a newer version of another service.
+// Fields that are not set are left out. Store.SaveJob also deletes them from
+// the database.
 func (j Job) MarshalHash() (map[string]string, error) {
+	hash, _, err := j.encode()
+	return hash, err
+}
+
+// encode returns the fields to store and the names of those that are not set.
+func (j Job) encode() (hash map[string]string, unset []string, err error) {
+	if j.ID == "" {
+		return nil, nil, errors.New("asmodels: invalid job: empty ID")
+	}
 	if isLegacyID(j.ID) {
-		return nil, ErrLegacyJob
+		return nil, nil, ErrLegacyJob
 	}
 	if err := j.validate(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	hash := map[string]string{
+	w := hashWriter{hash: map[string]string{
 		"state":          string(j.State),
 		"molecule_type":  j.MoleculeType,
 		"needs_download": formatBool(j.NeedsDownload),
 		"sideloads":      formatList(j.Sideloads),
 		"target_queues":  formatList(j.TargetQueues),
 		"trace":          formatList(j.Trace),
-	}
-	setString(hash, "status", j.Status)
-	setString(hash, "jobtype", j.JobType)
-	setString(hash, "email", j.Email)
-	setString(hash, "ip_addr", j.IPAddr)
-	setString(hash, "dispatcher", j.Dispatcher)
-	setString(hash, "original_id", j.OriginalID)
-	setString(hash, "download", j.Download)
-	setString(hash, "filename", j.Filename)
-	setString(hash, "gff3", j.GFF3)
-	if !j.Added.IsZero() {
-		hash["added"] = formatTime(j.Added)
-	}
-	if !j.LastChanged.IsZero() {
-		hash["last_changed"] = formatTime(j.LastChanged)
-	}
-	j.Params.encode(hash)
-	return hash, nil
+	}}
+	w.string("status", j.Status)
+	w.string("jobtype", j.JobType)
+	w.string("email", j.Email)
+	w.string("ip_addr", j.IPAddr)
+	w.string("dispatcher", j.Dispatcher)
+	w.string("original_id", j.OriginalID)
+	w.string("download", j.Download)
+	w.string("filename", j.Filename)
+	w.string("gff3", j.GFF3)
+	w.time("added", j.Added)
+	w.time("last_changed", j.LastChanged)
+	j.Params.encode(&w)
+	return w.hash, w.unset, nil
 }
 
 // UnmarshalHash sets the Job from the fields of its database hash. The ID

@@ -15,12 +15,12 @@ type Params struct {
 {{- end}}
 }
 
-func (p Params) encode(hash map[string]string) {
+func (p Params) encode(w *hashWriter) {
 {{- range .}}
 {{- if .Required}}
-	hash["{{.Name}}"] = p.{{.GoName}}
+	w.hash["{{.Name}}"] = p.{{.GoName}}
 {{- else}}
-	setOpt(hash, "{{.Name}}", p.{{.GoName}}, {{if eq .Kind "Int"}}strconv.Itoa{{else}}format{{.Kind}}{{end}})
+	writeOpt(w, "{{.Name}}", p.{{.GoName}}, {{if eq .Kind "Int"}}strconv.Itoa{{else}}format{{.Kind}}{{end}})
 {{- end}}
 {{- end}}
 }

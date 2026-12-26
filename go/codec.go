@@ -164,18 +164,38 @@ func formatList(list []string) string {
 	return string(data)
 }
 
-// setString sets a field unless the value is empty.
-func setString(hash map[string]string, field, value string) {
-	if value != "" {
-		hash[field] = value
-	}
+// hashWriter collects the fields to store, and those to delete because they
+// are not set.
+type hashWriter struct {
+	hash  map[string]string
+	unset []string
 }
 
-// setOpt sets a field unless the value is nil.
-func setOpt[T any](hash map[string]string, field string, value *T, format func(T) string) {
-	if value != nil {
-		hash[field] = format(*value)
+// string treats "" as not set.
+func (w *hashWriter) string(field, value string) {
+	if value == "" {
+		w.unset = append(w.unset, field)
+		return
 	}
+	w.hash[field] = value
+}
+
+// time treats the zero time as not set.
+func (w *hashWriter) time(field string, value time.Time) {
+	if value.IsZero() {
+		w.unset = append(w.unset, field)
+		return
+	}
+	w.hash[field] = formatTime(value)
+}
+
+// writeOpt treats nil as not set.
+func writeOpt[T any](w *hashWriter, field string, value *T, format func(T) string) {
+	if value == nil {
+		w.unset = append(w.unset, field)
+		return
+	}
+	w.hash[field] = format(*value)
 }
 
 func formatString(s string) string { return s }
