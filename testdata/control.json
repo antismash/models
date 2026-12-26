@@ -1,0 +1,51 @@
+{
+  "key": "control:worker-1",
+  "ttl_seconds": 300,
+  "cases": [
+    {
+      "name": "idle dispatcher",
+      "direction": "both",
+      "object": {
+        "name": "worker-1", "max_jobs": 4, "running": true, "running_jobs": 0,
+        "status": "running", "stop_scheduled": false, "version": "unknown"
+      },
+      "hash": {
+        "name": "worker-1", "max_jobs": "4", "running": "True", "running_jobs": "0",
+        "status": "running", "stop_scheduled": "False", "version": "unknown"
+      }
+    },
+    {
+      "name": "stop scheduled with jobs still running",
+      "direction": "both",
+      "object": {
+        "name": "worker-1", "max_jobs": 0, "running": false, "running_jobs": 3,
+        "status": "stopping", "stop_scheduled": true, "version": "1ced7ea"
+      },
+      "hash": {
+        "name": "worker-1", "max_jobs": "0", "running": "False", "running_jobs": "3",
+        "status": "stopping", "stop_scheduled": "True", "version": "1ced7ea"
+      }
+    },
+    {
+      "name": "only the exact string False is false",
+      "direction": "decode",
+      "object": {
+        "name": "worker-1", "max_jobs": 4, "running": true, "running_jobs": 0,
+        "status": "running", "stop_scheduled": true, "version": "unknown"
+      },
+      "hash": {
+        "name": "worker-1", "max_jobs": "4", "running": "false", "running_jobs": "0",
+        "status": "running", "stop_scheduled": "0", "version": "unknown"
+      }
+    },
+    {
+      "name": "max_jobs is not a number",
+      "direction": "decode",
+      "error": true,
+      "hash": {
+        "name": "worker-1", "max_jobs": "four", "running": "True", "running_jobs": "0",
+        "status": "running", "stop_scheduled": "False", "version": "unknown"
+      }
+    }
+  ]
+}
