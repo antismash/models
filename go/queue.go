@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 
 	"github.com/valkey-io/valkey-go"
 )
@@ -48,22 +49,64 @@ func (q Queue) PushFront(ctx context.Context, job Job) error {
 
 // Move saves the Job and moves it from this queue to the target, atomically.
 //
-// The caller must own the queue. If the Job is no longer on it, it still gets
-// added to the target.
+// If the Job isn't on this queue any more, e.g. because it was canceled, Move
+// returns ErrNotQueued without changing the Job or either queue. The target
+// must not use the Job's own key.
 //
-// The database doesn't undo the other changes if one of them fails. So if the
-// target key holds something other than a list, Move returns an error, but the
-// Job is saved and no longer on this queue.
+// Move checks the key types before making changes. Other database errors
+// can leave partial changes, and a lost reply can hide a successful move.
 func (q Queue) Move(ctx context.Context, job Job, target Queue) error {
 	if q.store != target.store {
 		return errors.New("asmodels: cannot move a job to a queue in another store")
 	}
-	cmds, err := q.store.saveJob(job)
+	hash, unset, err := job.encode()
 	if err != nil {
 		return err
 	}
-	return q.store.transaction(ctx, append(cmds, q.lrem(job.ID), target.lpush(job.ID))...)
+	if target.name == job.Key() {
+		return q.wrap(fmt.Errorf("cannot move a job to its own key %s", job.Key()))
+	}
+	keys := []string{q.name, target.name, job.Key()}
+	args := []string{job.ID, strconv.Itoa(len(unset))}
+	for field, value := range hash {
+		args = append(args, field, value)
+	}
+	args = append(args, unset...)
+
+	moved, err := moveScript.Exec(ctx, q.store.db, keys, args).AsBool()
+	if err != nil {
+		return q.wrap(err)
+	}
+	if !moved {
+		return q.wrap(fmt.Errorf("%s: %w", job.Key(), ErrNotQueued))
+	}
+	return nil
 }
+
+// moveScript makes the move conditional on queue membership. The database
+// doesn't roll back writes, so HLEN checks the job key and LPUSH checks the
+// target before we remove the ID from the source.
+//
+// KEYS: source queue, target queue, job
+// ARGV: job ID, number of fields to delete, field/value pairs, fields to delete
+var moveScript = valkey.NewLuaScript(`
+local source, target, job = unpack(KEYS)
+local id = ARGV[1]
+if not redis.call('LPOS', source, id, 'RANK', -1) then
+	return 0
+end
+
+redis.call('HLEN', job)
+redis.call('LPUSH', target, id)
+redis.call('LREM', source, -1, id)
+
+local last = #ARGV - tonumber(ARGV[2])
+redis.call('HSET', job, unpack(ARGV, 3, last))
+if last < #ARGV then
+	redis.call('HDEL', job, unpack(ARGV, last + 1))
+end
+return 1
+`)
 
 // Remove takes a Job ID off the queue, without touching the Job itself. It
 // reports whether the ID was on the queue.

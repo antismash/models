@@ -15,6 +15,9 @@ var (
 
 	// ErrInvalid is returned when loading an object with invalid values.
 	ErrInvalid = errors.New("invalid data")
+
+	// ErrNotQueued is returned when moving a Job that isn't on the queue any more.
+	ErrNotQueued = errors.New("not on the queue")
 )
 
 // Store loads and saves the objects in a Redis or Valkey database. It is safe

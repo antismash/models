@@ -210,6 +210,125 @@ func TestQueueMove(t *testing.T) {
 	}
 }
 
+func TestQueueMoveKeepsOtherJobs(t *testing.T) {
+	store, _ := newStore(t)
+	source, target := store.Queue("jobs:running"), store.Queue("jobs:completed")
+	for _, id := range []string{"bacteria-1", "bacteria-2", "bacteria-3"} {
+		if err := source.Push(t.Context(), asmodels.NewJob(id)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := source.Move(t.Context(), asmodels.NewJob("bacteria-2"), target); err != nil {
+		t.Fatal(err)
+	}
+	checkJobIDs(t, source, "bacteria-3", "bacteria-1")
+	checkJobIDs(t, target, "bacteria-2")
+}
+
+func TestQueueMoveClearsUnsetFields(t *testing.T) {
+	store, _ := newStore(t)
+	source, target := store.Queue("jobs:running"), store.Queue("jobs:queued")
+	job := asmodels.NewJob("bacteria-1")
+	job.Dispatcher = "worker"
+	if err := source.Push(t.Context(), job); err != nil {
+		t.Fatal(err)
+	}
+	job.Dispatcher = ""
+	if err := source.Move(t.Context(), job, target); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := store.LoadJob(t.Context(), job.ID); err != nil || got.Dispatcher != "" {
+		t.Errorf("Dispatcher = %q, %v, want none", got.Dispatcher, err)
+	}
+}
+
+// Someone else has taken the job in the meantime, e.g. to cancel it.
+func TestQueueMoveWithoutTheJob(t *testing.T) {
+	store, _ := newStore(t)
+	waiting, queued, failed := store.Queue("jobs:waiting:alice"), store.Queue("jobs:queued"), store.Queue("jobs:failed")
+	job := asmodels.NewJob("bacteria-1")
+	job.SetState(asmodels.JobFailed)
+	if err := failed.Push(t.Context(), job); err != nil {
+		t.Fatal(err)
+	}
+
+	job.SetState(asmodels.JobQueued)
+	if err := waiting.Move(t.Context(), job, queued); !errors.Is(err, asmodels.ErrNotQueued) {
+		t.Errorf("Move() = %v, want ErrNotQueued", err)
+	}
+	checkJobIDs(t, queued)
+	checkJobIDs(t, failed, "bacteria-1")
+	if got, err := store.LoadJob(t.Context(), job.ID); err != nil || got.State != asmodels.JobFailed {
+		t.Errorf("State = %q, %v, want still failed", got.State, err)
+	}
+}
+
+func TestQueueMoveNotQueuedWithInvalidJobKey(t *testing.T) {
+	store, server := newStore(t)
+	source, target := store.Queue("jobs:running"), store.Queue("jobs:completed")
+	job := asmodels.NewJob("bacteria-1")
+	server.Set(job.Key(), "some text")
+
+	if err := source.Move(t.Context(), job, target); !errors.Is(err, asmodels.ErrNotQueued) {
+		t.Errorf("Move() = %v, want ErrNotQueued", err)
+	}
+	checkJobIDs(t, target)
+}
+
+func TestQueueMoveToMissingJobKey(t *testing.T) {
+	store, server := newStore(t)
+	source := store.Queue("jobs:running")
+	job := asmodels.NewJob("bacteria-1")
+	if err := source.Push(t.Context(), job); err != nil {
+		t.Fatal(err)
+	}
+	server.Del(job.Key())
+
+	if err := source.Move(t.Context(), job, store.Queue(job.Key())); err == nil {
+		t.Error("Move() succeeded, want an error")
+	}
+	checkJobIDs(t, source, job.ID)
+	if server.Exists(job.Key()) {
+		t.Error("Move() created a queue at the job key")
+	}
+}
+
+func TestQueueMoveToSomethingElse(t *testing.T) {
+	store, server := newStore(t)
+	server.Set("not-a-queue", "some text")
+	source := store.Queue("jobs:running")
+	job := asmodels.NewJob("bacteria-1")
+	if err := source.Push(t.Context(), job); err != nil {
+		t.Fatal(err)
+	}
+
+	job.SetState(asmodels.JobDone)
+	if err := source.Move(t.Context(), job, store.Queue("not-a-queue")); err == nil {
+		t.Error("Move() succeeded, want an error")
+	}
+	checkJobIDs(t, source, "bacteria-1")
+	if got, err := store.LoadJob(t.Context(), job.ID); err != nil || got.State != asmodels.JobCreated {
+		t.Errorf("State = %q, %v, want still created", got.State, err)
+	}
+}
+
+func TestQueueMoveJobKeyHoldsSomethingElse(t *testing.T) {
+	store, server := newStore(t)
+	source, target := store.Queue("jobs:running"), store.Queue("jobs:completed")
+	job := asmodels.NewJob("bacteria-1")
+	if err := source.Push(t.Context(), job); err != nil {
+		t.Fatal(err)
+	}
+	server.Del(job.Key())
+	server.Set(job.Key(), "some text")
+
+	if err := source.Move(t.Context(), job, target); err == nil {
+		t.Error("Move() succeeded, want an error")
+	}
+	checkJobIDs(t, source, "bacteria-1")
+	checkJobIDs(t, target)
+}
+
 func TestQueueMoveToAnotherStore(t *testing.T) {
 	storeA, _ := newStore(t)
 	storeB, _ := newStore(t)
